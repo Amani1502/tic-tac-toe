@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tic Tac Toe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@500;600&display=swap">
+<style>
+/* Layout: one centred board on a black ground, gold X, white O, scoreboard above, controls below. Single dark look by choice. */
+:root{--bg:#0b0b0a;--panel:#161512;--cell:#1d1b16;--line:rgba(246,241,230,.14);--fg:#f6f1e6;--muted:#aaa392;--gold:#e0b04a;--gold2:#f6dc94;--o:#f6f1e6;--win:#ffd76a;
+--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"Figtree","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#2a2210,var(--bg) 70%) var(--bg);color:var(--fg);font:16px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 40px;display:flex;justify-content:center}
+main{width:min(460px,100%);display:grid;gap:20px;align-content:start}
+h1{font:800 clamp(2.2rem,9vw,3.2rem)/1 var(--display);margin:0;letter-spacing:-.02em;text-align:center;background:linear-gradient(180deg,#fff3c4,#d4a537 70%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px}
+.modes button{border:0;background:none;color:var(--muted);font:600 .95rem var(--body);padding:10px;border-radius:99px;cursor:pointer;transition:background .25s,color .25s}
+.modes button[aria-pressed="true"]{background:var(--gold);color:#241800}
+.score{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.sc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 8px;text-align:center;transition:border-color .3s,transform .3s}
+.sc.turn{border-color:var(--gold);transform:translateY(-3px)}
+.sc small{display:block;color:var(--muted);font-size:.8rem}
+.sc b{font:800 1.9rem var(--display);font-variant-numeric:tabular-nums}
+.sc.x b{color:var(--gold)}
+.status{text-align:center;min-height:1.6em;font:600 1.05rem var(--body);color:var(--gold2)}
+.board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:12px}
+.cell{position:relative;border:0;border-radius:18px;background:var(--cell);cursor:pointer;padding:0;transition:background .2s,transform .15s}
+.cell:hover:not(:disabled){background:#27231a;transform:scale(1.03)}
+.cell:disabled{cursor:default}
+.cell svg{position:absolute;inset:18%;width:64%;height:64%}
+.mark{fill:none;stroke-width:11;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:draw .45s ease-out forwards}
+.mx{stroke:var(--gold)}
+.mo{stroke:var(--o)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.cell.win{background:rgba(255,215,106,.14);animation:pulse .9s ease-in-out infinite alternate}
+.cell.win .mark{stroke:var(--win)}
+@keyframes pulse{to{box-shadow:0 0 22px rgba(255,215,106,.45)}}
+.ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font:600 1rem var(--body);border-radius:99px;padding:12px 24px;cursor:pointer;border:1.5px solid var(--line);background:none;color:var(--fg);transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#241800}
+.diff{display:flex;gap:6px;justify-content:center;align-items:center;color:var(--muted);font-size:.9rem}
+.diff button{border:1px solid var(--line);background:none;color:var(--muted);border-radius:99px;padding:6px 14px;font:600 .88rem var(--body);cursor:pointer}
+.diff button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold2)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.mark{stroke-dashoffset:0}}
+</style>
+<main>
+  <h1>Tic Tac Toe</h1>
+  <div class="modes" id="modes"><button data-m="cpu" aria-pressed="true">Play the computer</button><button data-m="two" aria-pressed="false">Two players</button></div>
+  <div class="score">
+    <div class="sc x" id="sx"><small id="nx">You (X)</small><b id="vx">0</b></div>
+    <div class="sc" id="sd"><small>Draws</small><b id="vd">0</b></div>
+    <div class="sc" id="so"><small id="no">Computer (O)</small><b id="vo">0</b></div>
+  </div>
+  <div class="status" id="st" role="status" aria-live="polite"></div>
+  <div class="board" id="bd" aria-label="Tic tac toe board"></div>
+  <div class="diff" id="diff">Level <button data-l="easy" aria-pressed="false">Easy</button><button data-l="hard" aria-pressed="true">Unbeatable</button></div>
+  <div class="ctl"><button class="btn gold" id="again">New round</button><button class="btn" id="reset">Reset scores</button></div>
+</main>
+<script>
+var LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var b,turn,over,mode="cpu",level="hard",sc={X:0,O:0,D:0},first="X",busy=false;
+var $=function(s){return document.querySelector(s)};
+var XS='<svg viewBox="0 0 100 100" aria-hidden="true"><path class="mark mx" pathLength="100" d="M18 18L82 82"/><path class="mark mx" pathLength="100" style="animation-delay:.2s" d="M82 18L18 82"/></svg>';
+var OS='<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="mark mo" pathLength="100" cx="50" cy="50" r="33"/></svg>';
+var bd=$("#bd"),cells=[];
+for(var i=0;i<9;i++){var c=document.createElement("button");c.className="cell";c.dataset.i=i;c.setAttribute("aria-label","Square "+(i+1)+", empty");bd.appendChild(c);cells.push(c)}
+bd.addEventListener("click",function(e){var c=e.target.closest(".cell");if(c)play(+c.dataset.i,true)});
+function winner(s){for(var k=0;k<8;k++){var l=LINES[k];if(s[l[0]]&&s[l[0]]===s[l[1]]&&s[l[0]]===s[l[2]])return{p:s[l[0]],l:l}}return null}
+function names(){return mode==="cpu"?["You (X)","Computer (O)"]:["Player X","Player O"]}
+function ui(){var n=names();$("#nx").textContent=n[0];$("#no").textContent=n[1];$("#vx").textContent=sc.X;$("#vo").textContent=sc.O;$("#vd").textContent=sc.D;
+ $("#sx").classList.toggle("turn",!over&&turn==="X");$("#so").classList.toggle("turn",!over&&turn==="O");$("#diff").style.display=mode==="cpu"?"flex":"none"}
+function status(t){$("#st").textContent=t}
+function newRound(){b=Array(9).fill("");over=false;busy=false;turn=first;cells.forEach(function(c,i){c.innerHTML="";c.disabled=false;c.className="cell";c.setAttribute("aria-label","Square "+(i+1)+", empty")});ui();
+ var n=names();status(turn==="X"?n[0]+", your move":n[1]+" is thinking…");first=first==="X"?"O":"X";if(mode==="cpu"&&turn==="O")cpuMove()}
+function play(i,human){if(over||b[i]||busy)return;if(human&&mode==="cpu"&&turn==="O")return;
+ b[i]=turn;cells[i].innerHTML=turn==="X"?XS:OS;cells[i].disabled=true;cells[i].setAttribute("aria-label","Square "+(i+1)+", "+turn);
+ var w=winner(b),n=names();
+ if(w){over=true;sc[w.p]++;w.l.forEach(function(k){cells[k].classList.add("win")});cells.forEach(function(c){c.disabled=true});status(w.p==="X"?(mode==="cpu"?"You win!":"Player X wins!"):(mode==="cpu"?"Computer wins":"Player O wins!"));ui();return}
+ if(b.indexOf("")<0){over=true;sc.D++;status("It is a draw");ui();return}
+ turn=turn==="X"?"O":"X";ui();status(turn==="X"?n[0]+", your move":(mode==="cpu"?"Computer is thinking…":n[1]+", your move"));
+ if(mode==="cpu"&&turn==="O")cpuMove()}
+function cpuMove(){busy=true;setTimeout(function(){busy=false;if(over)return;var e=[];b.forEach(function(v,i){if(!v)e.push(i)});var m;
+  if(level==="easy"&&Math.random()<.6)m=e[Math.floor(Math.random()*e.length)];else m=best();play(m,false)},520)}
+function mm(s,p,d){var w=winner(s);if(w)return w.p==="O"?10-d:d-10;if(s.indexOf("")<0)return 0;var bestV=p==="O"?-99:99;
+ for(var i=0;i<9;i++){if(s[i])continue;s[i]=p;var v=mm(s,p==="O"?"X":"O",d+1);s[i]="";bestV=p==="O"?Math.max(bestV,v):Math.min(bestV,v)}return bestV}
+function best(){var bi=-1,bv=-99,s=b.slice();for(var i=0;i<9;i++){if(s[i])continue;s[i]="O";var v=mm(s,"X",1);s[i]="";if(v>bv){bv=v;bi=i}}return bi}
+$("#modes").addEventListener("click",function(e){var m=e.target.closest("button");if(!m)return;mode=m.dataset.m;[].forEach.call($("#modes").children,function(x){x.setAttribute("aria-pressed",x===m)});sc={X:0,O:0,D:0};first="X";newRound()});
+$("#diff").addEventListener("click",function(e){var m=e.target.closest("button");if(!m)return;level=m.dataset.l;[].forEach.call($("#diff").querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",x===m)});first="X";newRound()});
+$("#again").onclick=newRound;
+$("#reset").onclick=function(){sc={X:0,O:0,D:0};first="X";newRound()};
+newRound();
+</script>
+
+</body></html>
